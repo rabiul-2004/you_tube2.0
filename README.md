@@ -1,371 +1,408 @@
 # YourTube 2.0
 
-A full-stack YouTube clone built with Next.js 15, Express 5, MongoDB, and Firebase Authentication. Supports video upload, playback, likes, comments, watch history, watch later, search, channels, and categories.
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
+![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
+![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase-Auth-FFCA28?logo=firebase&logoColor=black)
+![Socket.IO](https://img.shields.io/badge/Socket.IO-Realtime-010101?logo=socketdotio&logoColor=white)
+![WebRTC](https://img.shields.io/badge/WebRTC-PeerJS-333333?logo=webrtc&logoColor=white)
+
+A full-stack, feature-rich YouTube-inspired platform built with **Next.js**, **Express**, **MongoDB Atlas**, **Firebase Authentication**, **Cloudinary**, **Socket.IO**, and **WebRTC**.
+
+YourTube 2.0 goes beyond a basic video-sharing clone: it includes server-verified authentication, premium subscriptions with Razorpay, plan-based downloads, watch progress/resume, multi-language comment moderation, and a realtime Watch Party experience with synchronized playback and in-app video calls.
+
+**Live Demo:** [yourtube-zeta.vercel.app](https://yourtube-zeta.vercel.app/)
+
+> Built as an internship project implementing 6 mentor-defined product tasks — designed, developed, hardened, and documented end to end.
+
+---
+
+## Table of Contents
+
+- [Highlights](#highlights)
+- [Tech Stack](#tech-stack)
+- [Core Features](#core-features)
+- [Architecture Overview](#architecture-overview)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
+- [Available Scripts](#available-scripts)
+- [API Overview](#api-overview)
+- [Realtime / Watch Party Notes](#realtime--watch-party-notes)
+- [Deployment Notes](#deployment-notes)
+- [Security Notes](#security-notes)
+- [Known Notes](#known-notes)
+- [Contributing / Development Workflow](#contributing--development-workflow)
+- [Acknowledgements](#acknowledgements)
+
+---
+
+## Highlights
+
+| Area | What it includes |
+|---|---|
+| **Secure Auth** | Firebase Google Sign-In & Email/Password, server-side Firebase ID token verification, email verification gates, OTP for new location/device |
+| **Video Experience** | Cloudinary direct signed uploads, custom player controls, keyboard/mobile gestures, thumbnails, descriptions, next-video flow |
+| **Monetization** | Razorpay plans (Free/Bronze/Silver/Gold), server-side entitlement checks, premium content gating, invoice emails |
+| **Smart Limits** | Plan-based daily download quotas, download history, effective-plan expiry handling |
+| **Personalization** | Watch progress/resume, thumbnail progress bars, IST auto-theme + manual override, channel/profile customization |
+| **Community** | Comments with like/dislike/report, moderation/abuse filtering, translation, location opt-in, owner review panel |
+| **Realtime Watch Party** | Invite-code rooms, host-authoritative sync, chat, host migration/reclaim, WebRTC mic/cam/screen share, host-only local recording |
 
 ---
 
 ## Tech Stack
 
 | Layer | Technology |
-|-------|------------|
-| **Frontend** | Next.js 15.3.3 (React 19, TypeScript, Pages Router) |
-| **Backend** | Express 5.x (Node.js, ES Modules) |
-| **Database** | MongoDB with Mongoose 8.x |
-| **Authentication** | Firebase Authentication (Google Sign-In via popup) |
-| **File Upload** | Multer (disk storage, MP4 only) |
-| **Styling** | Tailwind CSS v4 + CSS Variables |
-| **UI Components** | shadcn/ui (Radix UI primitives, lucide-react icons) |
-| **HTTP Client** | Axios |
-| **Notifications** | Sonner (toast) |
-| **Date Formatting** | date-fns |
-| **Dev Tools** | Nodemon, TypeScript, PostCSS |
+|---|---|
+| **Frontend** | Next.js 16 (Pages Router), React 19, TypeScript |
+| **Styling/UI** | Tailwind CSS v4, Radix UI primitives, shadcn-style UI components, Lucide icons, Sonner |
+| **Backend** | Node.js, Express 5, ES Modules |
+| **Database** | MongoDB Atlas + Mongoose |
+| **Authentication** | Firebase Auth (client) + Firebase Admin SDK (server token verification) |
+| **Media Storage** | Cloudinary (signed direct uploads, asset cleanup) |
+| **Payments** | Razorpay Orders + signature verification |
+| **Email** | Brevo HTTP API (recommended) with SMTP fallback via Nodemailer |
+| **Realtime** | Socket.IO (rooms/chat/playback sync), PeerJS/PeerServer (WebRTC signaling) |
+| **Utilities** | Axios, date-fns, nanoid, google-translate-api-x |
 
 ---
 
-## Features
+## Core Features
 
-- **Video Upload** — MP4 upload via Multer, stored locally, served statically
-- **Video Playback** — HTML5 video player with related videos sidebar
-- **Like/Unlike** — Toggle like per video, count persisted
-- **Comments** — CRUD on comments per video
-- **Watch History** — Auto-recorded on watch; view count incremented
-- **Watch Later** — Toggle save/remove videos
-- **Search** — Search videos by title
-- **Categories** — Filter homepage by All, Gaming, Music, Sports, News, Live
-- **Channels** — Create/edit channel profile (name, description, avatar)
-- **Dark Mode** — Ready via next-themes (CSS variables configured)
-- **Responsive Layout** — Sidebar navigation, header with search & auth
+### Video Platform
+- Upload videos with metadata, premium flag, description, and thumbnail.
+- Browse home feed, search videos, view channel pages, and watch videos with related content.
+- Like/dislike videos, subscribe to channels, manage watch later, history, and library.
+- Edit/delete your own videos and manage channel profile/banner/avatar.
+
+### Plans, Payments & Access Control
+- Plans: **Free**, **Bronze**, **Silver**, **Gold**.
+- Razorpay checkout flow with server-side order creation and signature verification.
+- Effective plan calculation handles expiry; expired paid plans fall back to Free entitlements.
+- Premium video file URLs are withheld server-side for non-entitled viewers.
+
+### Downloads
+- Daily quota enforcement based on effective plan.
+- Download status, history, and removal endpoints/UI.
+- Client-side download trigger after server quota/record validation.
+
+### Comments & Moderation
+- Comment CRUD with owner/video-owner permissions.
+- Like/dislike and report flows.
+- Server-side moderation blocks abusive/spam/repeated-character content.
+- Language detection and translation support.
+- Video owner moderation panel for flagged comments (approve/remove).
+
+### Watch Party (Realtime)
+- Create/join rooms by invite code.
+- Host-authoritative play/pause/seek sync with heartbeat drift correction.
+- Realtime chat and participant presence.
+- WebRTC call with mic/camera controls, screen sharing, and participant tiles.
+- Host migration/reclaim support and position preservation across navigation.
+- Host-only local recording of the mixed call composition.
 
 ---
 
-## File Structure
+## Architecture Overview
 
+```text
+Browser (Next.js / React)
+  ├── Firebase Auth (ID token)
+  ├── Axios -> Express API (/user, /video, /comment, /plan, ...)
+  ├── Socket.IO client -> /socket.io (Watch Party control plane)
+  └── PeerJS client -> /peer (WebRTC signaling)
+
+Express Server (single HTTP server)
+  ├── REST API routes + controllers
+  ├── Firebase Admin token verification middleware
+  ├── MongoDB Atlas via Mongoose models
+  ├── Cloudinary signed upload params + asset cleanup
+  ├── Razorpay order/verification + invoice email
+  ├── Socket.IO server (same port)
+  └── PeerServer mounted at /peer (same port)
 ```
+
+**Design notes:**
+- Protected routes derive identity from verified Firebase tokens; client-supplied IDs are not trusted for ownership.
+- `NEXT_PUBLIC_*` frontend env vars are inlined at build time.
+- PeerServer and Socket.IO share the same HTTP server; upgrade routing is carefully handled to avoid WebSocket conflicts.
+
+---
+
+## Project Structure
+
+```text
 you_tube2.0/
-├── server/                          # Backend (Express API)
-│   ├── controllers/
-│   │   ├── auth.js                  # Login & profile update
-│   │   ├── comment.js               # Comment CRUD
-│   │   ├── history.js               # Watch history
-│   │   ├── like.js                  # Like/unlike toggle
-│   │   ├── video.js                 # Video upload & list
-│   │   └── watchlater.js            # Watch later toggle
-│   ├── filehelper/
-│   │   └── filehelper.js            # Multer storage config
+├── README.md
+├── PROGRESS.md                      # Detailed task roadmap, architecture notes, daily log
+├── requirements.txt                 # Mentor task requirements
+├── postman/
+│   └── YourTube.postman_collection.json
+├── server/                          # Express backend
+│   ├── index.js                     # App/server bootstrap, route mounting, Socket.IO + PeerServer
+│   ├── controllers/                 # Route handlers/business logic
+│   ├── routes/                      # Express routers
+│   ├── middleware/                  # auth.js (requireToken/requireAuth/requireVerified/optionalAuth)
 │   ├── Modals/                      # Mongoose models
-│   │   ├── Auth.js                  # User model
-│   │   ├── comment.js               # Comment model
-│   │   ├── history.js               # History model
-│   │   ├── like.js                  # Like model
-│   │   ├── video.js                 # Video model
-│   │   └── watchlater.js            # Watch Later model
-│   ├── routes/
-│   │   ├── auth.js                  # /user routes
-│   │   ├── comment.js               # /comment routes
-│   │   ├── history.js               # /history routes
-│   │   ├── like.js                  # /like routes
-│   │   ├── video.js                 # /video routes
-│   │   └── watchlater.js            # /watch routes
-│   ├── uploads/                     # Uploaded video files (static)
-│   ├── index.js                     # Server entry point
+│   ├── helpers/                     # cloudinary, email, plan, moderation, video serialization
+│   ├── realtime/                    # watchparty.js, rooms.js, peer.js
+│   ├── uploads/                     # Legacy local uploads (served statically)
+│   ├── .env.example
 │   └── package.json
-│
-└── yourtube/                        # Frontend (Next.js)
-    ├── public/
-    │   └── video/vdo.mp4            # Placeholder video
+└── yourtube/                        # Next.js frontend
     ├── src/
-    │   ├── components/
-    │   │   ├── ui/                  # shadcn/ui components
-    │   │   ├── category-tabs.tsx    # Home category filter
-    │   │   ├── channeldialogue.tsx  # Create/edit channel dialog
-    │   │   ├── ChannelHeader.tsx    # Channel page header
-    │   │   ├── Channeltabs.tsx      # Channel tabs
-    │   │   ├── ChannelVideos.tsx    # Channel video grid
-    │   │   ├── Comments.tsx         # Video comments section
-    │   │   ├── Header.tsx           # App header (search, auth)
-    │   │   ├── HistoryContent.tsx   # Watch history page
-    │   │   ├── LikedContent.tsx     # Liked videos page
-    │   │   ├── RelatedVideos.tsx    # Related video sidebar
-    │   │   ├── SearchResult.tsx     # Search results page
-    │   │   ├── Sidebar.tsx          # Left sidebar navigation
-    │   │   ├── videocard.tsx        # Video card component
-    │   │   ├── Videogrid.tsx        # Home video grid
-    │   │   ├── VideoInfo.tsx        # Video metadata & actions
-    │   │   ├── Videopplayer.tsx     # Video player
-    │   │   ├── VideoUploader.tsx    # Video upload form
-    │   │   └── WatchLaterContent.tsx# Watch later page
-    │   ├── lib/
-    │   │   ├── AuthContext.js       # Firebase auth context
-    │   │   ├── axiosinstance.js     # Axios instance (base URL)
-    │   │   ├── firebase.js          # Firebase configuration
-    │   │   └── utils.ts             # cn() utility (clsx + tailwind-merge)
-    │   ├── pages/
-    │   │   ├── api/hello.ts         # Sample API route
-    │   │   ├── channel/[id]/index.tsx
-    │   │   ├── history/index.tsx    # Watch history page
-    │   │   ├── liked/index.tsx      # Liked videos page
-    │   │   ├── search/index.tsx     # Search results page
-    │   │   ├── watch/[id]/index.tsx # Video watch page
-    │   │   ├── watch-later/index.tsx# Watch later page
-    │   │   ├── index.tsx            # Home page
-    │   │   ├── _app.tsx             # App shell (providers)
-    │   │   └── _document.tsx        # Custom Document
-    │   └── styles/
-    │       └── globals.css          # Tailwind v4 + CSS variables
-    ├── components.json              # shadcn/ui config
-    ├── next.config.ts               # Next.js config (exposes BACKEND_URL)
-    ├── package.json
-    ├── postcss.config.mjs
-    └── tsconfig.json
+    │   ├── pages/                   # Pages Router routes
+    │   ├── components/              # Feature/UI components
+    │   ├── lib/                     # axios, firebase, auth context, hooks, utilities
+    │   └── styles/                  # Global styles
+    ├── next.config.ts
+    ├── .env.example
+    └── package.json
 ```
 
 ---
 
-## Architecture
+## Getting Started
 
-### Backend — MVC Pattern
-```
-Models (server/Modals/) → Controllers (server/controllers/) → Routes (server/routes/) → index.js
-```
-- **Models**: Mongoose schemas for User, Video, Like, Comment, History, WatchLater
-- **Controllers**: Business logic, consistent try/catch error handling (500 on failure)
-- **Routes**: RESTful mapping to controllers
-- **Middleware**: CORS, body parsing (30MB), static file serving (`/uploads`)
+### Prerequisites
 
-### Frontend — Page Router
-- Next.js Pages Router (`src/pages/`) with dynamic routes (`[id]`)
-- Shared layout via `_app.tsx` (AuthContext provider)
-- Components in `src/components/` (UI + feature components)
-- Axios instance (`axiosinstance.js`) with `BACKEND_URL` base
+- **Node.js** 18+ (recommended: latest LTS)
+- **npm**
+- **MongoDB Atlas** connection string (or compatible MongoDB deployment)
+- **Firebase project** with Authentication enabled (Google and/or Email/Password)
+- **Cloudinary account** (signed upload preset/folder configured)
+- **Razorpay test keys** (for plan checkout testing)
+- **Brevo API key** or SMTP credentials (for OTP/invoice emails)
 
-### Authentication Flow
-```
-1. User clicks "Sign In" (Header)
-2. AuthContext.handlegooglesignin() → signInWithPopup(GoogleAuthProvider)
-3. Firebase returns user (email, name, photoURL)
-4. POST /user/login with { email, name, image }
-5. Backend: find user by email → create if not exists → return user
-6. User stored in React Context + localStorage
-7. onAuthStateChanged syncs state on reload
-8. Logout → signOut(auth) + clear local state
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/rabiul-2004/you_tube2.0.git
+cd you_tube2.0
 ```
 
----
+### 2. Backend setup
 
-## API Endpoints
-
-### Auth (`/user`)
-| Method | Path | Description | Controller |
-|--------|------|-------------|------------|
-| POST | `/user/login` | Login/register by email | `login` |
-| PATCH | `/user/update/:id` | Update channel name & description | `updateprofile` |
-
-### Video (`/video`)
-| Method | Path | Description | Controller |
-|--------|------|-------------|------------|
-| POST | `/video/upload` | Upload video (multipart/form-data, MP4 only) | `uploadvideo` |
-| GET | `/video/getall` | Get all videos | `getallvideo` |
-
-### Like (`/like`)
-| Method | Path | Description | Controller |
-|--------|------|-------------|------------|
-| GET | `/like/:userId` | Get all liked videos for user | `getallLikedVideo` |
-| POST | `/like/:videoId` | Toggle like/unlike | `handlelike` |
-
-### Comment (`/comment`)
-| Method | Path | Description | Controller |
-|--------|------|-------------|------------|
-| GET | `/comment/:videoid` | Get comments for video | `getallcomment` |
-| POST | `/comment/postcomment` | Post new comment | `postcomment` |
-| DELETE | `/comment/deletecomment/:id` | Delete comment | `deletecomment` |
-| POST | `/comment/editcomment/:id` | Edit comment body | `editcomment` |
-
-### Watch Later (`/watch`)
-| Method | Path | Description | Controller |
-|--------|------|-------------|------------|
-| GET | `/watch/:userId` | Get watch later videos for user | `getallwatchlater` |
-| POST | `/watch/:videoId` | Toggle watch later | `handlewatchlater` |
-
-### History (`/history`)
-| Method | Path | Description | Controller |
-|--------|------|-------------|------------|
-| GET | `/history/:userId` | Get history for user | `getallhistoryVideo` |
-| POST | `/history/views/:videoId` | Increment view count only | `handleview` |
-| POST | `/history/:videoId` | Add to history + increment views | `handlehistory` |
-
-### Static Files
-| Path | Description |
-|------|-------------|
-| `/uploads/*` | Served uploaded video files |
-
-### Health Check
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/` | "You tube backend is working" |
-
----
-
-## Database Models
-
-### User (`Auth.js`)
-```js
-{
-  email: String (required),
-  name: String,
-  channelname: String,
-  description: String,
-  image: String,
-  joinedon: Date (default: Date.now)
-}
+```bash
+cd server
+npm install
+cp .env.example .env
 ```
 
-### Video (`video.js`)
-```js
-{
-  videotitle: String (required),
-  filename: String (required),
-  filetype: String (required),
-  filepath: String (required),
-  filesize: String (required),
-  videochanel: String (required),
-  Like: Number (default: 0),
-  views: Number (default: 0),
-  uploader: String,
-  timestamps: true
-}
+Fill in `server/.env` with your values (see [Environment Variables](#environment-variables)).
+
+Start the backend:
+
+```bash
+npm start
 ```
 
-### Like (`like.js`)
-```js
-{
-  viewer: ObjectId → user (required),
-  videoid: ObjectId → videofiles (required),
-  likedon: Date (default: Date.now),
-  timestamps: true
-}
+The backend runs on `http://localhost:5000` by default.
+
+> For a non-auto-restarting production-style run, use `node index.js`.
+
+### 3. Frontend setup
+
+Open a new terminal:
+
+```bash
+cd yourtube
+npm install
+cp .env.example .env.local
 ```
 
-### Comment (`comment.js`)
-```js
-{
-  userid: ObjectId → user (required),
-  videoid: ObjectId → videofiles (required),
-  commentbody: String,
-  usercommented: String,
-  commentedon: Date (default: Date.now),
-  timestamps: true
-}
+Fill in `yourtube/.env.local` with your values.
+
+Start the frontend:
+
+```bash
+npm run dev
 ```
 
-### History (`history.js`)
-```js
-{
-  viewer: ObjectId → user (required),
-  videoid: ObjectId → videofiles (required),
-  likedon: Date (default: Date.now),
-  timestamps: true
-}
-```
+The frontend runs on `http://localhost:3000`.
 
-### Watch Later (`watchlater.js`)
-```js
-{
-  viewer: ObjectId → user (required),
-  videoid: ObjectId → videofiles (required),
-  likedon: Date (default: Date.now),
-  timestamps: true
-}
-```
+> Use `npm run dev` as configured (`next dev --webpack`). Plain Turbopack dev can break Pages Router dynamic-route navigation in this project.
 
 ---
 
 ## Environment Variables
 
 ### Backend (`server/.env`)
-| Variable | Description | Required | Default |
-|----------|-------------|----------|---------|
-| `PORT` | Server port | No | `5000` |
-| `DB_URL` | MongoDB connection string | Yes | — |
+
+| Variable | Required | Description |
+|---|---|---|
+| `PORT` | No | API server port. Default: `5000`. |
+| `DB_URL` | Yes | MongoDB connection string. |
+| `RAZORPAY_KEY_ID` | For plans | Razorpay key ID (use test keys in development). |
+| `RAZORPAY_KEY_SECRET` | For plans | Razorpay key secret. |
+| `BREVO_API_KEY` | Recommended for email | Brevo v3 API key for OTP/invoice emails over HTTPS. |
+| `MAIL_FROM` | Recommended for email | Verified sender, e.g. `YourTube <verified@sender.com>`. |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | Optional fallback | SMTP fallback when `BREVO_API_KEY` is not set. |
+| `FIREBASE_SERVICE_ACCOUNT` | Optional | Absolute path to Firebase service account JSON. Defaults to `server/firebase-service-account.json`. |
+| `FIREBASE_SERVICE_ACCOUNT_BASE64` | Optional | Base64-encoded service account JSON; useful for deployment platforms. |
+| `CLOUDINARY_CLOUD_NAME` | Yes for uploads | Cloudinary cloud name. |
+| `CLOUDINARY_API_KEY` | Yes for uploads | Cloudinary API key. |
+| `CLOUDINARY_API_SECRET` | Yes for uploads | Cloudinary API secret. |
+| `CLIENT_ORIGINS` | Recommended in prod | Comma-separated allowed Socket.IO origins. If empty, CORS reflects origin. |
+| `ENABLE_PEER` | No | Set to `false` to disable PeerServer mounting. Default: enabled. |
+| `OTP_SECRET` | Optional | Secret used by OTP hashing flow (configure a strong value outside local dev). |
 
 ### Frontend (`yourtube/.env.local`)
-| Variable | Description | Used In |
-|----------|-------------|---------|
-| `BACKEND_URL` | Backend API base URL (e.g., `http://localhost:5000`) | `axiosinstance.js`, `next.config.ts`, video components |
 
-> **Note:** `BACKEND_URL` is exposed to the browser via `next.config.ts`.
+| Variable | Required | Description |
+|---|---|---|
+| `NEXT_PUBLIC_BACKEND_URL` | Recommended | Backend base URL, e.g. `http://localhost:5000`. Used by Axios and Watch Party socket/peer URL resolution. |
+| `BACKEND_URL` | Optional fallback | Legacy/fallback backend URL; also exposed via `next.config.ts`. Prefer `NEXT_PUBLIC_BACKEND_URL`. |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | Yes | Firebase web app config value. |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | Yes | Firebase web app config value. |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | Yes | Firebase web app config value. |
+| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | Yes | Firebase web app config value. |
+| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | Yes | Firebase web app config value. |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | Yes | Firebase web app config value. |
 
-### Firebase (hardcoded in `src/lib/firebase.js`)
-```js
-{
-  apiKey: "AIzaSyCyxbdclt2ocA5zgE-MDy1ndYIFqVMAr30",
-  authDomain: "yourtube-8cda9.firebaseapp.com",
-  projectId: "yourtube-8cda9",
-  storageBucket: "yourtube-8cda9.firebasestorage.app",
-  messagingSenderId: "921641878423",
-  appId: "1:921641878423:web:0d65801eebaf2b25f03ad2"
-}
-```
-> ⚠️ **Security**: Firebase credentials are committed to the repo. Move to environment variables for production.
+> Firebase web config keys are public by design in frontend apps. **Do not commit** service account JSON, `.env`, or `.env.local`.
 
 ---
 
-## Setup & Running
+## Available Scripts
 
-### Prerequisites
-- Node.js 18+
-- MongoDB (local or Atlas)
-- Firebase project with Google Sign-In enabled
+### Backend (`server/package.json`)
 
-### Backend
 ```bash
-cd server
-npm install
-
-# Create .env file
-echo "PORT=5000" > .env
-echo "DB_URL=mongodb+srv://<user>:<pass>@cluster.mongodb.net/yourtube" >> .env
-
-npm start        # Runs: nodemon index.js (http://localhost:5000)
+npm start   # Runs nodemon index.js
 ```
 
-### Frontend
+### Frontend (`yourtube/package.json`)
+
 ```bash
-cd yourtube
-npm install
-
-# Create .env.local
-echo "BACKEND_URL=http://localhost:5000" > .env.local
-
-npm run dev      # Runs: next dev (http://localhost:3000)
-npm run build    # Production build
-npm run start    # Production server
-npm run lint     # ESLint check
+npm run dev     # Next.js dev server (webpack)
+npm run build   # Production build
+npm run start   # Production Next.js server
+npm run lint    # Lint
 ```
+
+---
+
+## API Overview
+
+Base URL (local): `http://localhost:5000`
+
+| Prefix | Purpose | Auth Notes |
+|---|---|---|
+| `/user` | Login/sync, profile, OTP verification, theme | Token/auth/verified depending on endpoint |
+| `/user/location` | Client location lookup helper | Public/helper endpoint |
+| `/video` | Upload signature/upload, list, channel videos, edit/delete, get by ID | Mixed; mutating routes protected |
+| `/like` | Like/dislike toggle, status, liked videos | Protected |
+| `/history` | Watch history, view tracking | Protected/public view increment as implemented |
+| `/watch` | Watch-later list/toggle/remove | Protected |
+| `/comment` | Comment CRUD, like/dislike, report, translate, moderation | Mixed; mutating routes protected |
+| `/plan` | Create order, verify payment, plan status | Protected |
+| `/subscribe` | Subscribe toggle, subscribers/channels | Mixed |
+| `/download` | Download status/history/record/delete | Protected |
+| `/progress` | Watch progress save/get/list | Protected |
+| `/uploads/*` | Legacy local static files | Public static |
+
+For request/response details, see the route/controller implementations and `postman/YourTube.postman_collection.json`.
+
+---
+
+## Realtime / Watch Party Notes
+
+- Socket.IO uses the same HTTP server as the REST API.
+- PeerServer is mounted on the same server at `/peer`, which makes single-port deployment possible.
+- `getDisplayMedia` (screen sharing) requires a secure context (HTTPS or localhost).
+- WebRTC quality across networks depends on STUN/TURN availability and network constraints; STUN is configured.
+
+---
+
+## Deployment Notes
+
+### Frontend (e.g., Vercel)
+- Set root directory to `yourtube`.
+- Configure frontend environment variables, especially `NEXT_PUBLIC_BACKEND_URL`.
+- `NEXT_PUBLIC_*` values are build-time inlined. After changing them, redeploy with a clean build cache and hard-refresh the browser.
+
+### Backend (e.g., Render)
+- Set root directory to `server`.
+- Use `node index.js` as the start command for production.
+- Configure backend environment variables, including DB, Firebase, Cloudinary, Razorpay, and email provider.
+- If deploying Firebase service account via env, use `FIREBASE_SERVICE_ACCOUNT_BASE64`.
+- Ensure the deployed frontend origin is allowed by `CLIENT_ORIGINS` when needed.
+
+### Post-deploy smoke checks
+- `GET /` returns backend health response.
+- Auth login/sync works from deployed frontend.
+- Upload/signature flow works with Cloudinary.
+- Razorpay test flow verifies and updates plan.
+- OTP email/invoice email sends successfully.
+- Watch Party connects to the deployed backend (`/socket.io`) and PeerServer (`/peer`).
 
 ---
 
 ## Security Notes
 
-- **No JWT/Session Middleware**: Backend routes are publicly accessible; `userId` is trusted from client request body/params
-- **`jsonwebtoken` installed but unused** in `server/package.json`
-- **Firebase credentials hardcoded** in `src/lib/firebase.js` — move to env vars
-- **No input validation library** (Joi/Zod/express-validator); validation is inline
-- **No centralized error handler** — each controller catches and returns 500
-- **CORS open** — no origin restriction configured
+- Firebase ID tokens are verified on the server using Firebase Admin.
+- Protected operations use server-derived identity; ownership checks do not trust client-supplied user IDs.
+- Premium video `filepath` is withheld server-side unless the viewer is entitled or is the uploader.
+- Cloudinary deletions are validated and scoped to the expected user prefix where applicable.
+- OTP flow includes server-side device detection, hashed OTP storage, and attempt limiting.
+- Do not commit `.env`, `.env.local`, Firebase service account files, or real API keys.
 
 ---
 
-## Known Limitations
+## Known Notes
 
-- Placeholder/mock data in `SearchResult.tsx`, `ChannelVideos.tsx`, `Comments.tsx`
-- Only MP4 uploads accepted (Multer file filter)
-- No video processing/transcoding (serves raw uploads)
-- No pagination on video lists
-- No rate limiting or request validation
-- Dark mode CSS variables defined but not fully wired to toggle
+- `README.md` is intended as a high-level public project overview; `PROGRESS.md` contains the detailed implementation log and architecture history.
+- The repo contains legacy local upload support/static serving for older assets; new uploads are designed around Cloudinary.
+- Watch Party rooms are in-memory; a server restart clears active room state.
+- For local mobile/LAN testing, Firebase authorized domains may require a compatible domain setup (raw LAN IPs can break OAuth flows).
 
 ---
 
-## License
+## Contributing / Development Workflow
 
-MIT
+- Make small, focused changes.
+- Keep route/controller/model/frontend behavior in sync.
+- Prefer server-side validation and authorization for sensitive operations.
+- Run relevant checks before pushing:
+
+```bash
+# frontend
+cd yourtube
+npx tsc --noEmit
+npm run build
+
+# backend
+cd server
+node --check index.js
+```
+
+---
+
+## Internship Task Coverage
+
+| Mentor Task | Implementation |
+|---|---|
+| **Custom Video Player** | Custom controls, seek/volume/fullscreen, keyboard shortcuts, mobile gestures, loading/next-video flow |
+| **Subscription Plans + Razorpay** | Free/Bronze/Silver/Gold plans, Razorpay checkout, server-side verification, premium gating, invoice email |
+| **Controlled Video Downloads** | Plan-based daily quota, download status/history/remove, effective-plan enforcement |
+| **Theme + OTP Security** | IST-based auto theme, manual profile override, OTP verification for new location/device |
+| **Multi-language Comments + Moderation** | Like/dislike/report, abuse/spam filtering, translation, owner moderation panel |
+| **Watch Party** | Realtime room sync, chat, host migration/reclaim, WebRTC call/screen share, host-only recording |
+
+---
+
+## Screenshots
+
+### Home
+
+![YourTube 2.0 home page](docs/screenshots/home.png)
+
+---
+
+## Acknowledgements
+
+- Mentor-provided internship task requirements that shaped the feature roadmap.
+- Open-source libraries and services: Next.js, Express, MongoDB, Firebase, Cloudinary, Razorpay, Socket.IO, PeerJS, Radix UI, Tailwind CSS, and others listed in package manifests.
